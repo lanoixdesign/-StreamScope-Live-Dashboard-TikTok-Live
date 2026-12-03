@@ -731,6 +731,16 @@ async function connectToTikTokLive(rawUsername: string, processInitialData = tru
       type: 'metrics:update',
       payload: { metrics: { ...sessionState.metrics } },
     });
+    if (deltaRepeat > 0) {
+      gamesEngine.handleGift(user, {
+        giftId,
+        giftName,
+        giftImageUrl,
+        unitDiamonds,
+        repeatCount: deltaRepeat,
+        diamonds: deltaDiamonds,
+      });
+    }
   });
 
   // ROOM USER (Viewer count + Top Contributors)

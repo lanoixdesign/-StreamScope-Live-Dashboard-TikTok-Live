@@ -185,7 +185,13 @@ export type MiniGameId =
   | 'word_bomb'
   | 'poll'
   | 'rps'
-  | 'wheel';
+  | 'wheel'
+  | 'arena_duel'
+  | 'dodge_clash'
+  | 'gift_boss'
+  | 'gift_auction'
+  | 'gift_goal_race'
+  | 'gift_wheel';
 
 export type GamePhase = 'idle' | 'active' | 'reveal' | 'finished';
 
@@ -312,6 +318,155 @@ export interface WheelState {
   winner: WheelParticipant | null;
 }
 
+export interface GiftBossAttacker {
+  userId: string;
+  uniqueId: string;
+  nickname: string;
+  avatarUrl: string;
+  damage: number;
+}
+
+export interface GiftBossState {
+  bossName: string;
+  maxHp: number;
+  currentHp: number;
+  totalGifts: number;
+  lastHit: {
+    nickname: string;
+    uniqueId: string;
+    giftName: string;
+    damage: number;
+  } | null;
+  finishingBlow: GiftBossAttacker | null;
+  topAttackers: GiftBossAttacker[];
+}
+
+export interface GiftAuctionBidder {
+  userId: string;
+  uniqueId: string;
+  nickname: string;
+  avatarUrl: string;
+  diamonds: number;
+  lastGiftName: string;
+}
+
+export interface GiftAuctionState {
+  prizeTitle: string;
+  durationSec: number;
+  endsAt: number | null;
+  totalDiamonds: number;
+  leader: GiftAuctionBidder | null;
+  bidders: GiftAuctionBidder[];
+}
+
+export interface GiftRaceLane {
+  id: string;
+  label: string;
+  giftKeyword: string;
+  targetDiamonds: number;
+  currentDiamonds: number;
+  giftCount: number;
+}
+
+export interface GiftGoalRaceState {
+  lanes: GiftRaceLane[];
+  winnerLaneId: string | null;
+  lastContribution: {
+    nickname: string;
+    giftName: string;
+    diamonds: number;
+    laneLabel: string;
+  } | null;
+}
+
+export interface GiftWheelParticipant {
+  userId: string;
+  uniqueId: string;
+  nickname: string;
+  avatarUrl: string;
+  tickets: number;
+  diamondsSpent: number;
+}
+
+export interface GiftWheelState {
+  minDiamonds: number;
+  ticketPerDiamond: boolean;
+  participants: GiftWheelParticipant[];
+  totalTickets: number;
+  totalDiamonds: number;
+  spinning: boolean;
+  rotationDeg: number;
+  winner: GiftWheelParticipant | null;
+}
+
+export interface ArenaFighterState {
+  name: string;
+  hp: number;
+  maxHp: number;
+  energy: number;
+  shieldUntil: number;
+  pose: 'idle' | 'attack' | 'shield' | 'heal' | 'hit' | 'ko' | 'victory';
+  poseUntil: number;
+}
+
+export interface ArenaCombatPop {
+  id: string;
+  target: 'streamer' | 'chat';
+  text: string;
+  tone: 'damage' | 'heal' | 'shield' | 'crit';
+}
+
+export interface ArenaDuelState {
+  streamer: ArenaFighterState;
+  chatBoss: ArenaFighterState;
+  attackCooldownUntil: number;
+  shieldCooldownUntil: number;
+  healCooldownUntil: number;
+  lastActor: {
+    nickname: string;
+    uniqueId: string;
+    action: string;
+  } | null;
+  pops: ArenaCombatPop[];
+  winner: 'streamer' | 'chat' | null;
+  streamerWins: number;
+  chatWins: number;
+}
+
+export interface DodgeProjectile {
+  id: string;
+  lane: number; // 0..4
+  y: number; // 0 (top) -> 100 (ground)
+  kind: 'fireball' | 'bomb' | 'bolt';
+  senderNickname: string;
+  resolved: boolean;
+}
+
+export interface DodgeStar {
+  lane: number; // 0..4
+  active: boolean;
+}
+
+export interface DodgeClashState {
+  streamerLane: number; // 0..4
+  facing: 'left' | 'right';
+  hp: number;
+  maxHp: number;
+  shieldUntil: number;
+  hitFlashUntil: number;
+  score: number;
+  dodgedCount: number;
+  shotsFired: number;
+  endsAt: number | null;
+  durationSec: number;
+  projectiles: DodgeProjectile[];
+  bonusStar: DodgeStar | null;
+  lastShooter: { nickname: string; lane: number } | null;
+  winner: 'streamer' | 'chat' | null;
+  streamerWins: number;
+  chatWins: number;
+}
+
 export interface LiveGameState {
   activeGame: MiniGameId;
   phase: GamePhase;
@@ -324,6 +479,12 @@ export interface LiveGameState {
   poll: PollState;
   rps: RpsState;
   wheel: WheelState;
+  arenaDuel: ArenaDuelState;
+  dodgeClash: DodgeClashState;
+  giftBoss: GiftBossState;
+  giftAuction: GiftAuctionState;
+  giftGoalRace: GiftGoalRaceState;
+  giftWheel: GiftWheelState;
 }
 
 export interface LiveSessionState {

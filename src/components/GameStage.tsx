@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Award,
   CheckCircle2,
+  Crown,
   Flame,
+  Gem,
   HelpCircle,
+  ShieldAlert,
   Sparkles,
+  Swords,
   Timer,
   Trophy,
 } from 'lucide-react';
 import type { LiveGameState, RpsChoice } from '../types/tiktok';
 import { Avatar } from './Avatar';
+import { ArenaDuelStage, DodgeClashStage } from './ArcadeCharacterStages';
 
 export type CastBackdrop = 'dark' | 'light' | 'chroma' | 'transparent';
 
@@ -56,11 +62,15 @@ export function GameStage({
   gameState,
   isCastMode = false,
   backdrop = 'dark',
+  onDodgeLaneClick,
 }: {
   gameState: LiveGameState;
   isCastMode?: boolean;
   backdrop?: CastBackdrop;
+  onDodgeLaneClick?: (lane: number) => void;
 }) {
+  const isPaidGame = gameState.activeGame.startsWith('gift_');
+
   const activeEndsAt =
     gameState.activeGame === 'quiz'
       ? gameState.quiz.endsAt
@@ -72,6 +82,10 @@ export function GameStage({
       ? gameState.poll.endsAt
       : gameState.activeGame === 'rps'
       ? gameState.rps.endsAt
+      : gameState.activeGame === 'dodge_clash'
+      ? gameState.dodgeClash.endsAt
+      : gameState.activeGame === 'gift_auction'
+      ? gameState.giftAuction.endsAt
       : null;
 
   const remainingSec = useCountdownSeconds(activeEndsAt);
@@ -117,8 +131,14 @@ export function GameStage({
         {/* Top Stage Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
           <div className="flex items-center gap-2.5">
-            <span className="text-xs font-mono uppercase tracking-wider text-rose-500 font-semibold">
-              Jeu Communautaire · 100 % Gratuit
+            <span
+              className={`text-xs font-mono uppercase tracking-wider font-semibold ${
+                isPaidGame ? 'text-amber-400' : 'text-rose-500'
+              }`}
+            >
+              {isPaidGame
+                ? 'Jeu à Cadeaux (Payant) · Risque de sanction TikTok'
+                : 'Jeu Communautaire · 100 % Gratuit'}
             </span>
             <span className={`text-xs ${mutedText}`}>·</span>
             <span className={`text-xs font-medium ${mutedText}`}>
@@ -176,7 +196,55 @@ export function GameStage({
           {gameState.activeGame === 'wheel' && (
             <WheelStage wheel={gameState.wheel} mutedText={mutedText} />
           )}
+
+          {/* 7b. ARENA DUEL (CHARACTER 1vCHAT) */}
+          {gameState.activeGame === 'arena_duel' && (
+            <ArenaDuelStage
+              arena={gameState.arenaDuel}
+              phase={gameState.phase}
+              mutedText={mutedText}
+            />
+          )}
+
+          {/* 7c. DODGE CLASH (5-LANE CHARACTER ARCADE) */}
+          {gameState.activeGame === 'dodge_clash' && (
+            <DodgeClashStage
+              dodge={gameState.dodgeClash}
+              phase={gameState.phase}
+              mutedText={mutedText}
+              onLaneClick={isCastMode ? undefined : onDodgeLaneClick}
+            />
+          )}
+
+          {/* 8. GIFT BOSS RAID (PAID) */}
+          {gameState.activeGame === 'gift_boss' && (
+            <GiftBossStage boss={gameState.giftBoss} phase={gameState.phase} mutedText={mutedText} />
+          )}
+
+          {/* 9. GIFT AUCTION (PAID) */}
+          {gameState.activeGame === 'gift_auction' && (
+            <GiftAuctionStage auction={gameState.giftAuction} phase={gameState.phase} mutedText={mutedText} />
+          )}
+
+          {/* 10. GIFT GOAL RACE (PAID) */}
+          {gameState.activeGame === 'gift_goal_race' && (
+            <GiftGoalRaceStage race={gameState.giftGoalRace} phase={gameState.phase} mutedText={mutedText} />
+          )}
+
+          {/* 11. GIFT VIP WHEEL (PAID) */}
+          {gameState.activeGame === 'gift_wheel' && (
+            <GiftWheelStage wheel={gameState.giftWheel} phase={gameState.phase} mutedText={mutedText} />
+          )}
         </div>
+
+        {isPaidGame && (
+          <div className="pt-3 border-t border-white/10 flex items-center justify-center gap-2 text-[11px] text-amber-300/90 text-center">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              Mode incitatif aux cadeaux (achats facultatifs · réservé aux majeurs · risque de modération TikTok).
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -810,6 +878,392 @@ function WheelStage({
                 className="px-2.5 py-1 rounded-md border border-white/10 bg-white/[0.04] text-xs text-slate-200"
               >
                 {p.nickname}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function GiftBossStage({
+  boss,
+  phase,
+  mutedText,
+}: {
+  boss: LiveGameState['giftBoss'];
+  phase: LiveGameState['phase'];
+  mutedText: string;
+}) {
+  const hpPct = Math.max(0, Math.min(100, Math.round((boss.currentHp / Math.max(1, boss.maxHp)) * 100)));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 text-xs text-rose-400 font-semibold">
+            <Swords className="w-4 h-4" />
+            <span>Raid Boss · 1 Diamant = 1 Dégât</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-display font-bold mt-1">{boss.bossName}</h2>
+        </div>
+        <div className="text-right font-mono tabular-nums">
+          <div className="text-2xl font-bold text-white">
+            {boss.currentHp.toLocaleString('fr-FR')} / {boss.maxHp.toLocaleString('fr-FR')} PV
+          </div>
+          <div className={`text-xs ${mutedText}`}>{boss.totalGifts} cadeaux reçus</div>
+        </div>
+      </div>
+
+      {/* Boss HP Bar */}
+      <div className="space-y-2">
+        <div className="h-7 rounded-lg overflow-hidden bg-white/10 border border-white/15">
+          <div
+            className={`h-full transition-all duration-300 ${
+              hpPct > 50 ? 'bg-rose-500' : hpPct > 20 ? 'bg-amber-500' : 'bg-emerald-500'
+            }`}
+            style={{ width: `${hpPct}%` }}
+          />
+        </div>
+        <div className="flex justify-between text-xs font-mono tabular-nums">
+          <span className={mutedText}>PV restants : {hpPct}%</span>
+          {boss.lastHit && (
+            <span className="text-amber-300">
+              Dernier coup : {boss.lastHit.nickname} (-{boss.lastHit.damage} PV avec {boss.lastHit.giftName})
+            </span>
+          )}
+        </div>
+      </div>
+
+      {boss.finishingBlow && phase === 'finished' ? (
+        <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/15 p-5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <Trophy className="w-7 h-7 text-amber-400 shrink-0" />
+            <Avatar src={boss.finishingBlow.avatarUrl} alt={boss.finishingBlow.uniqueId} size="md" />
+            <div className="min-w-0">
+              <div className="text-xs text-emerald-300 font-semibold">Boss vaincu ! Coup de grâce :</div>
+              <div className="text-lg font-bold text-white truncate">{boss.finishingBlow.nickname}</div>
+            </div>
+          </div>
+          <div className="font-mono text-sm font-bold text-amber-300 tabular-nums shrink-0">
+            {boss.finishingBlow.damage} dégâts
+          </div>
+        </div>
+      ) : null}
+
+      {boss.topAttackers.length > 0 && (
+        <div>
+          <div className={`text-xs mb-2 ${mutedText}`}>Meilleurs attaquants</div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {boss.topAttackers.slice(0, 4).map((atk, idx) => (
+              <div
+                key={atk.userId + atk.uniqueId}
+                className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 flex items-center justify-between gap-2 text-xs"
+              >
+                <span className="truncate font-medium">
+                  {idx + 1}. {atk.nickname}
+                </span>
+                <span className="font-mono text-amber-400 tabular-nums shrink-0">{atk.damage}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GiftAuctionStage({
+  auction,
+  phase,
+  mutedText,
+}: {
+  auction: LiveGameState['giftAuction'];
+  phase: LiveGameState['phase'];
+  mutedText: string;
+}) {
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 text-xs text-amber-400 font-semibold">
+            <Crown className="w-4 h-4" />
+            <span>Enchère Éclair / Roi du Live · Envoyez des cadeaux pour prendre la 1re place</span>
+          </div>
+          <h2 className="text-2xl font-display font-bold mt-1 text-balance">{auction.prizeTitle}</h2>
+        </div>
+        <div className="font-mono text-sm text-amber-300 tabular-nums">
+          Total : {auction.totalDiamonds.toLocaleString('fr-FR')} 💎
+        </div>
+      </div>
+
+      {auction.leader ? (
+        <div
+          className={`rounded-xl border p-5 flex items-center justify-between gap-4 ${
+            phase === 'finished'
+              ? 'border-emerald-500/40 bg-emerald-500/15'
+              : 'border-amber-400/40 bg-amber-500/10'
+          }`}
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <Crown className="w-8 h-8 text-amber-400 shrink-0" />
+            <Avatar src={auction.leader.avatarUrl} alt={auction.leader.uniqueId} size="md" />
+            <div className="min-w-0">
+              <div className="text-xs text-amber-300 font-semibold">
+                {phase === 'finished' ? 'Gagnant de l’enchère' : 'En tête actuellement (#1)'}
+              </div>
+              <div className="text-xl font-bold text-white truncate">{auction.leader.nickname}</div>
+              <div className={`text-xs truncate ${mutedText}`}>
+                Dernier cadeau : {auction.leader.lastGiftName}
+              </div>
+            </div>
+          </div>
+          <div className="text-right shrink-0">
+            <div className="text-3xl font-mono font-bold text-amber-400 tabular-nums">
+              {auction.leader.diamonds.toLocaleString('fr-FR')} 💎
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6 text-center text-sm text-slate-400">
+          Aucune enchère pour le moment. Le premier cadeau prendra la couronne !
+        </div>
+      )}
+
+      {auction.bidders.length > 1 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {auction.bidders.slice(1, 5).map((b, i) => (
+            <div
+              key={b.userId + b.uniqueId}
+              className="rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-mono text-slate-400 w-4">#{i + 2}</span>
+                <Avatar src={b.avatarUrl} alt={b.uniqueId} size="xs" />
+                <span className="truncate font-medium">{b.nickname}</span>
+              </div>
+              <span className="font-mono font-semibold text-amber-400 tabular-nums shrink-0">
+                {b.diamonds.toLocaleString('fr-FR')} 💎
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GiftGoalRaceStage({
+  race,
+  phase,
+  mutedText,
+}: {
+  race: LiveGameState['giftGoalRace'];
+  phase: LiveGameState['phase'];
+  mutedText: string;
+}) {
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 text-xs text-rose-400 font-semibold">
+            <Gem className="w-4 h-4" />
+            <span>Course aux Cadeaux · Le premier objectif atteint remporte la manche</span>
+          </div>
+          <h2 className="text-2xl font-display font-bold mt-1">Défi Cadeaux par Camps</h2>
+        </div>
+        {race.lastContribution && (
+          <div className={`text-xs ${mutedText}`}>
+            {race.lastContribution.nickname} →{' '}
+            <span className="text-amber-300 font-medium">{race.lastContribution.laneLabel}</span> (+
+            {race.lastContribution.diamonds} 💎)
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        {race.lanes.map((lane) => {
+          const pct = Math.min(100, Math.round((lane.currentDiamonds / Math.max(1, lane.targetDiamonds)) * 100));
+          const isWinner = race.winnerLaneId === lane.id && phase === 'finished';
+
+          return (
+            <div
+              key={lane.id}
+              className={`rounded-xl border p-4 space-y-2.5 transition-all ${
+                isWinner
+                  ? 'border-emerald-500 bg-emerald-500/15'
+                  : 'border-white/10 bg-white/[0.03]'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-semibold text-base text-white">{lane.label}</span>
+                  <span className={`text-xs font-mono ${mutedText}`}>
+                    {lane.giftKeyword === '*' ? 'Tous les autres cadeaux' : `Mot-clé : "${lane.giftKeyword}"`}
+                  </span>
+                </div>
+                <div className="font-mono text-sm font-bold text-amber-400 tabular-nums">
+                  {lane.currentDiamonds.toLocaleString('fr-FR')} / {lane.targetDiamonds.toLocaleString('fr-FR')} 💎 ({pct}%)
+                </div>
+              </div>
+              <div className="h-3 rounded-full overflow-hidden bg-white/10">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    isWinner ? 'bg-emerald-500' : 'bg-amber-400'
+                  }`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function GiftWheelStage({
+  wheel,
+  phase,
+  mutedText,
+}: {
+  wheel: LiveGameState['giftWheel'];
+  phase: LiveGameState['phase'];
+  mutedText: string;
+}) {
+  const participants = wheel.participants;
+  const totalTickets = Math.max(1, wheel.totalTickets);
+
+  const slices = useMemo(() => {
+    if (participants.length === 0) return [];
+    let currentDeg = 0;
+    return participants.map((p, i) => {
+      const angle = (p.tickets / totalTickets) * 360;
+      const startDeg = currentDeg - 90;
+      const endDeg = currentDeg + angle - 90;
+      currentDeg += angle;
+
+      const startRad = (startDeg * Math.PI) / 180;
+      const endRad = (endDeg * Math.PI) / 180;
+      const x1 = 150 + 140 * Math.cos(startRad);
+      const y1 = 150 + 140 * Math.sin(startRad);
+      const x2 = 150 + 140 * Math.cos(endRad);
+      const y2 = 150 + 140 * Math.sin(endRad);
+      const largeArc = angle > 180 ? 1 : 0;
+
+      const pathData =
+        participants.length === 1
+          ? 'M 150 10 A 140 140 0 1 1 149.9 10 Z'
+          : `M 150 150 L ${x1} ${y1} A 140 140 0 ${largeArc} 1 ${x2} ${y2} Z`;
+
+      const midDeg = (startDeg + endDeg) / 2;
+      const midRad = (midDeg * Math.PI) / 180;
+      const tx = 150 + 92 * Math.cos(midRad);
+      const ty = 150 + 92 * Math.sin(midRad);
+
+      return {
+        p,
+        angle,
+        pathData,
+        color: WHEEL_COLORS[i % WHEEL_COLORS.length],
+        tx,
+        ty,
+        textRotate: midDeg + 90,
+      };
+    });
+  }, [participants, totalTickets]);
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+      <div className="flex flex-col items-center justify-center relative">
+        <div className="w-0 h-0 border-l-[10px] border-r-[10px] border-t-[18px] border-l-transparent border-r-transparent border-t-amber-400 z-10 -mb-2" />
+        <div className="w-[280px] h-[280px] relative">
+          <svg
+            viewBox="0 0 300 300"
+            className="w-full h-full"
+            style={{
+              transform: `rotate(${wheel.rotationDeg}deg)`,
+              transition: wheel.spinning
+                ? 'transform 4.1s cubic-bezier(0.12, 0.85, 0.22, 1)'
+                : 'none',
+            }}
+          >
+            {participants.length === 0 ? (
+              <circle
+                cx="150"
+                cy="150"
+                r="140"
+                fill="rgba(255,255,255,0.04)"
+                stroke="rgba(255,255,255,0.18)"
+                strokeWidth="2"
+                strokeDasharray="6 6"
+              />
+            ) : (
+              slices.map((s) => (
+                <g key={s.p.userId + s.p.uniqueId}>
+                  <path d={s.pathData} fill={s.color} stroke="#0B0F17" strokeWidth="1.5" />
+                  {s.angle >= 16 && (
+                    <text
+                      x={s.tx}
+                      y={s.ty}
+                      fill="#FFFFFF"
+                      fontSize="10"
+                      fontWeight="600"
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      transform={`rotate(${s.textRotate}, ${s.tx}, ${s.ty})`}
+                    >
+                      {s.p.nickname.slice(0, 10)}
+                    </text>
+                  )}
+                </g>
+              ))
+            )}
+            <circle cx="150" cy="150" r="18" fill="#0B0F17" stroke="#FFFFFF" strokeWidth="3" />
+          </svg>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs text-amber-400 font-semibold mb-1">
+            <ShieldAlert className="w-4 h-4" />
+            <span>Loteries payantes soumises aux règles strictes TikTok</span>
+          </div>
+          <h2 className="text-2xl font-display font-bold">Roue VIP Cadeaux</h2>
+          <p className={`text-sm mt-1 ${mutedText}`}>
+            Minimum {wheel.minDiamonds} 💎 par envoi ·{' '}
+            {wheel.ticketPerDiamond ? '1 diamant = 1 ticket' : '1 ticket par envoi valide'}
+          </p>
+        </div>
+
+        <div className="text-xs font-mono text-slate-300 tabular-nums">
+          {participants.length} participant{participants.length > 1 ? 's' : ''} · {wheel.totalTickets} tickets ·{' '}
+          {wheel.totalDiamonds.toLocaleString('fr-FR')} 💎
+          {phase === 'idle' ? ' · En attente d’ouverture' : ''}
+        </div>
+
+        {wheel.winner ? (
+          <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 p-4 flex items-center gap-3">
+            <Award className="w-7 h-7 text-amber-400 shrink-0" />
+            <Avatar src={wheel.winner.avatarUrl} alt={wheel.winner.uniqueId} size="md" />
+            <div className="min-w-0">
+              <div className="text-xs text-amber-300 font-semibold">Gagnant VIP tiré au sort</div>
+              <div className="text-lg font-bold text-white truncate">{wheel.winner.nickname}</div>
+              <div className="text-xs text-amber-300 font-mono tabular-nums">
+                {wheel.winner.tickets} tickets ({wheel.winner.diamondsSpent} 💎)
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="max-h-36 overflow-y-auto feed-scroll flex flex-wrap gap-1.5">
+            {participants.map((p) => (
+              <span
+                key={p.userId + p.uniqueId}
+                className="px-2.5 py-1 rounded-md border border-white/10 bg-white/[0.04] text-xs text-slate-200 font-mono"
+              >
+                {p.nickname} ({p.tickets}t)
               </span>
             ))}
           </div>
