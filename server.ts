@@ -32,6 +32,7 @@ import type {
   TopGifter,
   TopLiker,
 } from './src/types/tiktok.ts';
+import { LiveGamesEngine } from './server/gamesEngine.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -93,6 +94,11 @@ function createEmptyMetrics(): LiveMetrics {
   };
 }
 
+const gamesEngine = new LiveGamesEngine((gameState) => {
+  sessionState.gameState = gameState;
+  broadcast({ type: 'game:state', payload: gameState });
+});
+
 let sessionState: LiveSessionState = {
   status: 'disconnected',
   uniqueId: '',
@@ -114,6 +120,7 @@ let sessionState: LiveSessionState = {
   roomRanks: [],
   battleState: null,
   recentRawEventNames: [],
+  gameState: gamesEngine.state,
 };
 
 function makeId(prefix: string): string {
@@ -282,6 +289,7 @@ function resetAnalyticsData(preserveConnectionMeta = true): void {
     roomRanks: [],
     battleState: null,
     recentRawEventNames: [],
+    gameState: gamesEngine.state,
   };
 }
 
@@ -557,6 +565,7 @@ async function connectToTikTokLive(rawUsername: string, processInitialData = tru
       type: 'metrics:update',
       payload: { metrics: { ...sessionState.metrics } },
     });
+    gamesEngine.handleChat(user, comment);
   });
 
   // GIFT (with accurate streak deduplication)
@@ -798,6 +807,7 @@ async function connectToTikTokLive(rawUsername: string, processInitialData = tru
         topLikers: sessionState.topLikers,
       },
     });
+    gamesEngine.handleLike(user, count);
   });
 
   // MEMBER JOIN
@@ -1068,6 +1078,20 @@ async function startServer(): Promise<void> {
     resetAnalyticsData(true);
     broadcast({ type: 'state:sync', payload: sessionState });
     res.json({ ok: true, state: sessionState });
+  });
+
+  app.get('/api/games/state', (_req, res) => {
+    res.json(gamesEngine.state);
+  });
+
+  app.post('/api/games/action', (req, res) => {
+    const { action, payload } = req.body || {};
+    if (!action || typeof action !== 'string') {
+      res.status(400).json({ error: 'Action de jeu invalide.' });
+      return;
+    }
+    const updated = gamesEngine.handleAction(action, payload);
+    res.json({ ok: true, gameState: updated });
   });
 
   app.get('/api/check-live/:uniqueId', async (req, res) => {

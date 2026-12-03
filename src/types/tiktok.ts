@@ -178,6 +178,154 @@ export interface LiveMetrics {
   likesPerMinute: number;
 }
 
+export type MiniGameId =
+  | 'guess_number'
+  | 'quiz'
+  | 'like_tug'
+  | 'word_bomb'
+  | 'poll'
+  | 'rps'
+  | 'wheel';
+
+export type GamePhase = 'idle' | 'active' | 'reveal' | 'finished';
+
+export interface GameScoreEntry {
+  userId: string;
+  uniqueId: string;
+  nickname: string;
+  avatarUrl: string;
+  points: number;
+  wins: number;
+}
+
+export interface GuessNumberState {
+  min: number;
+  max: number;
+  hintLow: number;
+  hintHigh: number;
+  attempts: number;
+  lastGuess: {
+    nickname: string;
+    uniqueId: string;
+    avatarUrl: string;
+    value: number;
+    direction: 'higher' | 'lower' | 'exact';
+  } | null;
+  recentGuesses: {
+    id: string;
+    nickname: string;
+    uniqueId: string;
+    value: number;
+    direction: 'higher' | 'lower' | 'exact';
+  }[];
+  revealedTarget: number | null;
+  winner: {
+    nickname: string;
+    uniqueId: string;
+    avatarUrl: string;
+    value: number;
+  } | null;
+}
+
+export interface QuizState {
+  questionIndex: number;
+  category: string;
+  question: string;
+  options: string[];
+  voteCounts: number[];
+  totalAnswers: number;
+  correctIndex: number | null;
+  endsAt: number | null;
+  firstSolver: {
+    nickname: string;
+    uniqueId: string;
+    avatarUrl: string;
+  } | null;
+  correctCount: number;
+}
+
+export interface LikeTugState {
+  redScore: number;
+  blueScore: number;
+  redMembers: number;
+  blueMembers: number;
+  endsAt: number | null;
+  redMvp: { nickname: string; score: number } | null;
+  blueMvp: { nickname: string; score: number } | null;
+  winnerTeam: 'red' | 'blue' | 'draw' | null;
+}
+
+export interface WordBombState {
+  syllable: string;
+  streak: number;
+  bestStreak: number;
+  endsAt: number | null;
+  turnDurationSec: number;
+  lastSolver: {
+    nickname: string;
+    uniqueId: string;
+    avatarUrl: string;
+    word: string;
+  } | null;
+  recentWords: {
+    id: string;
+    word: string;
+    nickname: string;
+    uniqueId: string;
+  }[];
+}
+
+export interface PollState {
+  question: string;
+  options: { label: string; votes: number }[];
+  totalVotes: number;
+  endsAt: number | null;
+}
+
+export type RpsChoice = 'pierre' | 'feuille' | 'ciseaux';
+
+export interface RpsState {
+  counts: Record<RpsChoice, number>;
+  totalVotes: number;
+  endsAt: number | null;
+  streamerPicked: boolean;
+  streamerChoice: RpsChoice | null;
+  communityChoice: RpsChoice | null;
+  outcome: 'community' | 'streamer' | 'draw' | null;
+  communityWins: number;
+  streamerWins: number;
+}
+
+export interface WheelParticipant {
+  userId: string;
+  uniqueId: string;
+  nickname: string;
+  avatarUrl: string;
+}
+
+export interface WheelState {
+  keyword: string;
+  openToAllChatters: boolean;
+  participants: WheelParticipant[];
+  spinning: boolean;
+  rotationDeg: number;
+  winner: WheelParticipant | null;
+}
+
+export interface LiveGameState {
+  activeGame: MiniGameId;
+  phase: GamePhase;
+  roundNumber: number;
+  scoreboard: GameScoreEntry[];
+  guessNumber: GuessNumberState;
+  quiz: QuizState;
+  likeTug: LikeTugState;
+  wordBomb: WordBombState;
+  poll: PollState;
+  rps: RpsState;
+  wheel: WheelState;
+}
+
 export interface LiveSessionState {
   status: ConnectionStatus;
   uniqueId: string;
@@ -199,6 +347,7 @@ export interface LiveSessionState {
   roomRanks: RoomRankContributor[];
   battleState: BattleState | null;
   recentRawEventNames: { event: string; timestamp: number; summary: string }[];
+  gameState: LiveGameState;
 }
 
 export type ServerWsMessage =
@@ -210,4 +359,5 @@ export type ServerWsMessage =
   | { type: 'activity:new'; payload: ActivityEventItem }
   | { type: 'question:new'; payload: QuestionItem }
   | { type: 'battle:update'; payload: BattleState | null }
-  | { type: 'raw:event'; payload: { event: string; timestamp: number; summary: string } };
+  | { type: 'raw:event'; payload: { event: string; timestamp: number; summary: string } }
+  | { type: 'game:state'; payload: LiveGameState };

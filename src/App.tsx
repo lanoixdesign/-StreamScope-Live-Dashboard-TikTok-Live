@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   Activity,
   Download,
+  Gamepad2,
   Gift,
   Info,
   LayoutDashboard,
@@ -24,15 +25,18 @@ import { OverviewView } from './components/OverviewView';
 import { ChatView } from './components/ChatView';
 import { GiftsView } from './components/GiftsView';
 import { AudienceView } from './components/AudienceView';
+import { GamesView } from './components/GamesView';
+import { CastGameWindow } from './components/CastGameWindow';
 import { RoomInfoView } from './components/RoomInfoView';
 
-type TabKey = 'overview' | 'chat' | 'gifts' | 'audience' | 'room';
+type TabKey = 'overview' | 'chat' | 'gifts' | 'audience' | 'games' | 'room';
 
 const NAV_ITEMS: { key: TabKey; label: string; icon: typeof LayoutDashboard }[] = [
   { key: 'overview', label: "Vue d'ensemble", icon: LayoutDashboard },
   { key: 'chat', label: 'Chat & Questions', icon: MessageSquare },
   { key: 'gifts', label: 'Cadeaux & Diamants', icon: Gift },
   { key: 'audience', label: 'Audience & Classements', icon: Users },
+  { key: 'games', label: 'Jeux Live', icon: Gamepad2 },
   { key: 'room', label: 'Infos du Live & Export', icon: Info },
 ];
 
@@ -45,7 +49,7 @@ function formatDuration(connectedAt: number | null, nowMs: number): string {
   return [hrs, mins, secs].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
-export default function App() {
+function DashboardApp() {
   const {
     state,
     wsConnected,
@@ -56,6 +60,7 @@ export default function App() {
     resetStats,
     checkIsLive,
     clearError,
+    sendGameAction,
   } = useTikTokLiveSocket();
 
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
@@ -508,9 +513,24 @@ export default function App() {
           {activeTab === 'chat' && <ChatView state={state} />}
           {activeTab === 'gifts' && <GiftsView state={state} />}
           {activeTab === 'audience' && <AudienceView state={state} />}
+          {activeTab === 'games' && (
+            <GamesView gameState={state.gameState} onAction={sendGameAction} />
+          )}
           {activeTab === 'room' && <RoomInfoView state={state} />}
         </main>
       </div>
     </div>
   );
+}
+
+export default function App() {
+  const isCastMode =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('mode') === 'cast';
+
+  if (isCastMode) {
+    return <CastGameWindow />;
+  }
+
+  return <DashboardApp />;
 }

@@ -1,5 +1,83 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LiveSessionState, ServerWsMessage } from '../types/tiktok';
+import type { LiveGameState, LiveSessionState, ServerWsMessage } from '../types/tiktok';
+
+const INITIAL_GAME_STATE: LiveGameState = {
+  activeGame: 'guess_number',
+  phase: 'idle',
+  roundNumber: 0,
+  scoreboard: [],
+  guessNumber: {
+    min: 1,
+    max: 100,
+    hintLow: 1,
+    hintHigh: 100,
+    attempts: 0,
+    lastGuess: null,
+    recentGuesses: [],
+    revealedTarget: null,
+    winner: null,
+  },
+  quiz: {
+    questionIndex: 0,
+    category: 'Culture',
+    question: 'Prêt pour le quiz ?',
+    options: ['Option A', 'Option B', 'Option C', 'Option D'],
+    voteCounts: [0, 0, 0, 0],
+    totalAnswers: 0,
+    correctIndex: null,
+    endsAt: null,
+    firstSolver: null,
+    correctCount: 0,
+  },
+  likeTug: {
+    redScore: 0,
+    blueScore: 0,
+    redMembers: 0,
+    blueMembers: 0,
+    endsAt: null,
+    redMvp: null,
+    blueMvp: null,
+    winnerTeam: null,
+  },
+  wordBomb: {
+    syllable: 'BRA',
+    streak: 0,
+    bestStreak: 0,
+    endsAt: null,
+    turnDurationSec: 18,
+    lastSolver: null,
+    recentWords: [],
+  },
+  poll: {
+    question: 'Quel jeu ou défi pour la suite du live ?',
+    options: [
+      { label: 'Option 1', votes: 0 },
+      { label: 'Option 2', votes: 0 },
+      { label: 'Option 3', votes: 0 },
+    ],
+    totalVotes: 0,
+    endsAt: null,
+  },
+  rps: {
+    counts: { pierre: 0, feuille: 0, ciseaux: 0 },
+    totalVotes: 0,
+    endsAt: null,
+    streamerPicked: false,
+    streamerChoice: null,
+    communityChoice: null,
+    outcome: null,
+    communityWins: 0,
+    streamerWins: 0,
+  },
+  wheel: {
+    keyword: '!go',
+    openToAllChatters: false,
+    participants: [],
+    spinning: false,
+    rotationDeg: 0,
+    winner: null,
+  },
+};
 
 const INITIAL_STATE: LiveSessionState = {
   status: 'disconnected',
@@ -35,6 +113,7 @@ const INITIAL_STATE: LiveSessionState = {
   roomRanks: [],
   battleState: null,
   recentRawEventNames: [],
+  gameState: INITIAL_GAME_STATE,
 };
 
 export interface LiveCheckResult {
@@ -131,6 +210,12 @@ export function useTikTokLiveSocket() {
         setState((prev) => ({
           ...prev,
           recentRawEventNames: [msg.payload, ...prev.recentRawEventNames].slice(0, 120),
+        }));
+        break;
+      case 'game:state':
+        setState((prev) => ({
+          ...prev,
+          gameState: msg.payload,
         }));
         break;
     }
@@ -261,6 +346,22 @@ export function useTikTokLiveSocket() {
     setActionError(null);
   }, []);
 
+  const sendGameAction = useCallback(async (action: string, payload?: any) => {
+    try {
+      const res = await fetch('/api/games/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, payload }),
+      });
+      const data = await res.json();
+      if (res.ok && data.gameState) {
+        setState((prev) => ({ ...prev, gameState: data.gameState }));
+      }
+    } catch {
+      // Ignore transient network errors
+    }
+  }, []);
+
   return {
     state,
     wsConnected,
@@ -271,5 +372,6 @@ export function useTikTokLiveSocket() {
     resetStats,
     checkIsLive,
     clearError,
+    sendGameAction,
   };
 }
