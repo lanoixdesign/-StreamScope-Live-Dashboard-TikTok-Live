@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   Activity,
+  Bell,
   Download,
   Gamepad2,
   Gift,
@@ -20,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTikTokLiveSocket, type LiveCheckResult } from './hooks/useTikTokLiveSocket';
+import { useSoundAlerts } from './hooks/useSoundAlerts';
 import { Avatar } from './components/Avatar';
 import { OverviewView } from './components/OverviewView';
 import { ChatView } from './components/ChatView';
@@ -27,9 +29,10 @@ import { GiftsView } from './components/GiftsView';
 import { AudienceView } from './components/AudienceView';
 import { GamesView } from './components/GamesView';
 import { CastGameWindow } from './components/CastGameWindow';
+import { SoundAlertsView } from './components/SoundAlertsView';
 import { RoomInfoView } from './components/RoomInfoView';
 
-type TabKey = 'overview' | 'chat' | 'gifts' | 'audience' | 'games' | 'room';
+type TabKey = 'overview' | 'chat' | 'gifts' | 'audience' | 'games' | 'alerts' | 'room';
 
 const NAV_ITEMS: { key: TabKey; label: string; icon: typeof LayoutDashboard }[] = [
   { key: 'overview', label: "Vue d'ensemble", icon: LayoutDashboard },
@@ -37,6 +40,7 @@ const NAV_ITEMS: { key: TabKey; label: string; icon: typeof LayoutDashboard }[] 
   { key: 'gifts', label: 'Cadeaux & Diamants', icon: Gift },
   { key: 'audience', label: 'Audience & Classements', icon: Users },
   { key: 'games', label: 'Jeux Live', icon: Gamepad2 },
+  { key: 'alerts', label: 'Alertes Sonores', icon: Bell },
   { key: 'room', label: 'Infos du Live & Export', icon: Info },
 ];
 
@@ -51,6 +55,16 @@ function formatDuration(connectedAt: number | null, nowMs: number): string {
 
 function DashboardApp() {
   const {
+    config: soundConfig,
+    setConfig: setSoundConfig,
+    logs: soundLogs,
+    clearLogs: clearSoundLogs,
+    storageWarning: soundStorageWarning,
+    processWsMessage,
+    testRuleSound,
+  } = useSoundAlerts();
+
+  const {
     state,
     wsConnected,
     actionLoading,
@@ -61,7 +75,7 @@ function DashboardApp() {
     checkIsLive,
     clearError,
     sendGameAction,
-  } = useTikTokLiveSocket();
+  } = useTikTokLiveSocket({ onWsEvent: processWsMessage });
 
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [usernameInput, setUsernameInput] = useState('');
@@ -203,6 +217,15 @@ function DashboardApp() {
                   {!sidebarCollapsed && item.key === 'gifts' && state.metrics.totalDiamonds > 0 && (
                     <span className="text-[11px] font-mono text-amber-500 tabular-nums">
                       {state.metrics.totalDiamonds}
+                    </span>
+                  )}
+                  {!sidebarCollapsed && item.key === 'alerts' && (
+                    <span
+                      className={`text-[11px] font-mono ${
+                        soundConfig.masterEnabled ? 'text-emerald-500' : 'text-slate-400'
+                      }`}
+                    >
+                      {soundConfig.masterEnabled ? 'Actif' : 'Muet'}
                     </span>
                   )}
                 </button>
@@ -515,6 +538,16 @@ function DashboardApp() {
           {activeTab === 'audience' && <AudienceView state={state} />}
           {activeTab === 'games' && (
             <GamesView gameState={state.gameState} onAction={sendGameAction} />
+          )}
+          {activeTab === 'alerts' && (
+            <SoundAlertsView
+              config={soundConfig}
+              setConfig={setSoundConfig}
+              logs={soundLogs}
+              onClearLogs={clearSoundLogs}
+              storageWarning={soundStorageWarning}
+              onTestSound={testRuleSound}
+            />
           )}
           {activeTab === 'room' && <RoomInfoView state={state} />}
         </main>

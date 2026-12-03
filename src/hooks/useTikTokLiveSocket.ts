@@ -205,15 +205,20 @@ export interface LiveCheckResult {
   roomInfo: LiveSessionState['roomInfo'];
 }
 
-export function useTikTokLiveSocket() {
+export function useTikTokLiveSocket(options?: {
+  onWsEvent?: (msg: ServerWsMessage) => void;
+}) {
   const [state, setState] = useState<LiveSessionState>(INITIAL_STATE);
   const [wsConnected, setWsConnected] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
+  const onWsEventRef = useRef(options?.onWsEvent);
+  onWsEventRef.current = options?.onWsEvent;
 
   const handleWsMessage = useCallback((msg: ServerWsMessage) => {
+    onWsEventRef.current?.(msg);
     switch (msg.type) {
       case 'state:sync':
         setState(msg.payload);
