@@ -1,0 +1,6 @@
+{
+  "name": "StreamScope Live",
+  "description": "Tableau de bord temps réel pour suivre les statistiques, le chat, les cadeaux et l'engagement d'un live TikTok via TikTok-Live-Connector.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
